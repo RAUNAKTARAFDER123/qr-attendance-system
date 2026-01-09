@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Attendance System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .scanner-section {
+            margin-bottom: 30px;
+        }
+
+        #reader {
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .info-display {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .info-display.show {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .info-item {
+            margin-bottom: 15px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-item label {
+            font-weight: bold;
+            color: #555;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .info-item .value {
+            color: #333;
+            font-size: 16px;
+        }
+
+        .status {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status.duplicate {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            display: block;
+        }
+
+        .attendance-list {
+            margin-top: 30px;
+            border-top: 2px solid #eee;
+            padding-top: 20px;
+        }
+
+        .attendance-list h2 {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .attendance-item {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #28a745;
+        }
+
+        .attendance-item .name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .attendance-item .time {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .count {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 18px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .instructions {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 QR Attendance System</h1>
+        
+        <div class="instructions">
+            <strong>Instructions:</strong> Scan the participant's QR code to mark them as present. The system will automatically prevent duplicate entries.
+        </div>
+
+        <div class="scanner-section">
+            <div id="reader"></div>
+            <button class="btn" id="startBtn">Start Scanner</button>
+        </div>
+
+        <div class="info-display" id="infoDisplay">
+            <div class="info-item">
+                <label>Name:</label>
+                <div class="value" id="participantName">-</div>
+            </div>
+            <div class="info-item">
+                <label>Email:</label>
+                <div class="value" id="participantEmail">-</div>
+            </div>
+            <div class="info-item">
+                <label>ID:</label>
+                <div class="value" id="participantId">-</div>
+            </div>
+            <div class="info-item">
+                <label>Status:</label>
+                <div class="value" id="participantStatus">-</div>
+            </div>
+        </div>
+
+        <div class="status" id="statusMessage"></div>
+
+        <div class="attendance-list">
+            <h2>📋 Attendance Records</h2>
+            <div id="attendanceRecords"></div>
+            <div class="count" id="attendanceCount">Total Present: 0</div>
+        </div>
+    </div>
+
+    <script>
+        let html5QrCode;
+        let isScanning = false;
+        const attendees = {};
+
+        const startBtn = document.getElementById('startBtn');
+        const infoDisplay = document.getElementById('infoDisplay');
+        const statusMessage = document.getElementById('statusMessage');
+        const attendanceRecords = document.getElementById('attendanceRecords');
+        const attendanceCount = document.getElementById('attendanceCount');
+
+        startBtn.addEventListener('click', toggleScanner);
+
+        function toggleScanner() {
+            if (isScanning) {
+                stopScanner();
+            } else {
+                startScanner();
+            }
+        }
+
+        function startScanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            
+            html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                onScanSuccess,
+                onScanError
+            ).then(() => {
+                isScanning = true;
+                startBtn.textContent = "Stop Scanner";
+                startBtn.style.background = "#dc3545";
+            }).catch(err => {
+                showStatus('Unable to start camera. Please ensure camera permissions are granted.', 'error');
+                console.error(err);
+            });
+        }
+
+        function stopScanner() {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    isScanning = false;
+                    startBtn.textContent = "Start Scanner";
+                    startBtn.style.background = "#667eea";
+                }).catch(err => {
+                    console.error(err);
+                });
+            }
+        }
+
+        function onScanSuccess(decodedText) {
+            try {
+                const data = JSON.parse(decodedText);
+                
+                if (!data.name || !data.email || !data.id) {
+                    showStatus('Invalid QR code format. Missing required fields.', 'error');
+                    return;
+                }
+
+                if (attendees[data.id]) {
+                    showStatus(`${data.name} is already marked present!`, 'duplicate');
+                    displayParticipantInfo(data, 'Already Present');
+                    return;
+                }
+
+                attendees[data.id] = {
+                    ...data,
+                    timestamp: new Date().toLocaleString()
+                };
+
+                displayParticipantInfo(data, 'Present');
+                showStatus(`${data.name} marked as Present successfully!`, 'success');
+                updateAttendanceList();
+
+            } catch (e) {
+                showStatus('Invalid QR code format. Please scan a valid participant QR code.', 'error');
+            }
+        }
+
+        function onScanError(errorMessage) {
+            // Ignore scanning errors (they happen frequently)
+        }
+
+        function displayParticipantInfo(data, status) {
+            document.getElementById('participantName').textContent = data.name;
+            document.getElementById('participantEmail').textContent = data.email;
+            document.getElementById('participantId').textContent = data.id;
+            document.getElementById('participantStatus').textContent = status;
+            document.getElementById('participantStatus').style.color = status === 'Present' ? '#28a745' : '#ffc107';
+            infoDisplay.classList.add('show');
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status ${type}`;
+            
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        function updateAttendanceList() {
+            const records = Object.values(attendees);
+            attendanceRecords.innerHTML = '';
+
+            records.forEach(record => {
+                const item = document.createElement('div');
+                item.className = 'attendance-item';
+                item.innerHTML = `
+                    <div>
+                        <div class="name">${record.name}</div>
+                        <div style="font-size: 14px; color: #666;">${record.email}</div>
+                    </div>
+                    <div class="time">${record.timestamp}</div>
+                `;
+                attendanceRecords.appendChild(item);
+            });
+
+            attendanceCount.textContent = `Total Present: ${records.length}`;
+        }
+    </script>
+</body>
+</html>
